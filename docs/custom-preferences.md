@@ -1,6 +1,6 @@
 # Custom preferences (jaredrooprai/gridcraft)
 
-_Last updated: 2026-11-18._
+_Last updated: 2026-11-30._
 
 This fork of GridCraft (`main` on `jaredrooprai/gridcraft`; upstream is `storytold/gridcraft`)
 carries behaviour changes that its owner wants kept. Some deliberately differ from Excel. This
@@ -63,14 +63,14 @@ This matches Excel.
 - **Pointing works after a leading sign.** With `+`, `-`, `+20+` or `-5-` typed, an arrow or
   click inserts a reference.
 
-Where it lived: `input_to_cell` and `is_signed_arithmetic` in `crates/engine/src/cmd/edit/cell.rs`;
-`EditState::is_formula` and `can_point` in `crates/ui-egui/src/editor.rs`.
+Where it lived: `input_to_cell` in `crates/engine/src/cmd/edit/cell.rs`; `EditState::is_formula`
+and `can_point` in `crates/ui-egui/src/editor.rs`.
 
-Upstream's `is_formula_input` (same file) now takes `+SUM(1)` and `-(2)` itself, a sign followed by a
-name or a parenthesis. The fork adds the sign-then-digit case (`+20+20`) as a separate
-`is_signed_arithmetic`, so `is_formula_input`, which the recent-functions scan runs on every string
-of a paste, stays cheap. `EditState::is_formula` keeps the fork's rule (any leading `=`, `+` or `-`)
-with upstream's Python-mode guard in front.
+Since the 2026-11-30 merge upstream does the engine half itself (#2029): `is_formula_input` calls
+`gridcraft_core::parse::starts_formula`, which takes any `+`/`-` entry that isn't a number or a
+signed time (`+1:30` stays text), and `input_to_cell` falls back to text when `=<entry>` doesn't
+parse. The fork's own `is_signed_arithmetic` was dropped as redundant. `EditState::is_formula` keeps
+the fork's rule (any leading `=`, `+` or `-`) with upstream's Python-mode guard in front.
 
 Tests: `a_leading_sign_starts_a_formula` and `a_leading_sign_points_like_equals`.
 
@@ -341,7 +341,9 @@ This deliberately differs from Excel, where `+A1:A5` is a formula that returns t
 
 Where it lived: `plus_selection_sum` in `crates/engine/src/cmd/edit/cell.rs`, called first in
 `input_to_cell`. It parses `SUM(<rest>)`, so commas are arguments, and accepts only references
-joined by `+`.
+joined by `+`. It only runs when `is_formula_input` agrees, so a signed time (`+1:30`) stays text
+rather than summing rows 1 to 30. `input_to_cell` builds the sum directly instead of retrying the
+entry with `=` in front (which would lose the leading `+` the sum is detected by).
 
 Tests: `plus_and_selected_cells_sum_them` (`crates/engine/src/cmd/edit/tests.rs`) and
 `plus_then_selecting_cells_enters_their_sum` (`crates/ui-egui/tests/it/interaction.rs`).
@@ -388,10 +390,8 @@ Tests: `inserting_lines_past_cells_that_only_have_formatting_is_allowed` and
 
 ## Merging upstream
 
-Last merged: upstream main at `00e8f4fa`, on 2026-11-18. Upstream's tip then was `83ab0167` (the
-switch of the ODS reader to craft-ods), which was left out: on its own it fails clippy (an unused
-`SheetNames::insert` and a useless `Arc::from` in `crates/xlsx`) and 9 of the `ods_tests` in
-`gridcraft-xlsx`. Take it in the next merge once upstream has fixed it. The previous merge was
+Last merged: upstream main at `9a1e05f4` (v0.20.0 plus nightlies, shapes, Quick Analysis, the
+craft-libs xlsx/ods/mcp cutovers), on 2026-11-30. Before that, `00e8f4fa` on 2026-11-18, and
 `37941f06` (v0.19.1 plus the craft-libs switch for XLS, CSV, OPC and encrypted workbooks) on
 2026-11-12. Things to watch when merging:
 
@@ -437,6 +437,15 @@ switch of the ODS reader to craft-ods), which was left out: on its own it fails 
   !shift`) next to the fork's Cmd+= arm in `ribbon/shortcuts.rs`: keep both. In 0.19 upstream's right-to-left text work rewrote `paint_cell` in
   `grid/quadrant.rs`: keep `let color = sheet_ink(..)` and add upstream's `direction` line after it
   (its new `layout` closure reuses `color`, so #### and repeat fills keep the dark-sheet ink).
+- **2026-11-30 (v0.20.0) conflicts:** `dialogs/show.rs` (upstream's `ok_cancel_enabled` and its
+  Enter consumption, #2189, merged into the fork's `ok_cancel_buttons`, which still skips Enter on a
+  focused Cancel or an open drop-down), `grid/keyboard.rs` (upstream moved arrow moves into
+  `move_selection`; the fork's Format Painter apply on a non-Shift move went there, section 12),
+  `ribbon/shortcuts.rs` (keep the fork's `insert_lines` and upstream's `quick_analysis`), import
+  lists in `grid/editor.rs` and `grid/quadrant.rs` (keep `sheet_ink`), and two in-cell-editor tests
+  (upstream's `the_editor_measures_the_text_at_the_fields_wrap_width` dropped, section 5;
+  `arabic_editing.rs` keeps the fork's wider column and takes upstream's harness builder).
+  Upstream test `increase_decimal_widens_a_column_nobody_sized` sets `General` (section 6).
 - **Tooltips:** since 0.11 ribbon tooltips get their shortcut from `TOOLTIP_SHORTCUTS` in
   `widgets.rs`, so "Save (⌘S)"-style keys are gone from the i18n catalogs. `ja.rs` counts
   `pt.rs`'s keys: a stray key there fails `covers_every_key_the_portuguese_catalog_translates`.
