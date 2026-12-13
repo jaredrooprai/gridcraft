@@ -1,6 +1,6 @@
 # Custom preferences (jaredrooprai/gridcraft)
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-13._
 
 This fork of GridCraft (`main` on `jaredrooprai/gridcraft`; upstream is `storytold/gridcraft`)
 carries behaviour changes that its owner wants kept. Some deliberately differ from Excel. This
@@ -306,7 +306,7 @@ In this fork, dark mode darkens the cells too:
 - Charts, Print Preview and printing stay white.
 
 Where it lived:
-- The dark values of `grid_bg`, `gridline`, `cell_text`, `sel_fill`, `sel_border` and
+- The dark values of `grid_bg`, `gridline`, `page_break` (dashed page breaks, `0xA0A0A0`), `cell_text`, `sel_fill`, `sel_border` and
   `sheet_ref_colors` in `Tokens::palette()` in `crates/ui-egui/src/theme.rs`. Since 0.12 the
   reference colours typed in the in-cell editor are the dark theme's light ones
   (`DARK_REF_COLORS`), which upstream's WCAG contrast test asks for on a dark sheet.
@@ -390,7 +390,9 @@ Tests: `inserting_lines_past_cells_that_only_have_formatting_is_allowed` and
 
 ## Merging upstream
 
-Last merged: upstream main at `9a1e05f4` (v0.20.0 plus nightlies, shapes, Quick Analysis, the
+Last merged: upstream main at `607466fa` on 2026-12-13 (one conflict: section 18's dark sheet
+against upstream's new `page_break` token in `theme.rs`; the fork gives it a lighter grey on the
+dark sheet). Before that, `9a1e05f4` (v0.20.0 plus nightlies, shapes, Quick Analysis, the
 craft-libs xlsx/ods/mcp cutovers), on 2026-11-30. Before that, `00e8f4fa` on 2026-11-18, and
 `37941f06` (v0.19.1 plus the craft-libs switch for XLS, CSV, OPC and encrypted workbooks) on
 2026-11-12. Things to watch when merging:
