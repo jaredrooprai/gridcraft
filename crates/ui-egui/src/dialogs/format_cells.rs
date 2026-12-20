@@ -106,6 +106,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 })
                 .inner;
             ui.add_space(6.0);
+            let mut number_format_edited = false;
             ui.columns(2, |cols| {
                 cols[0].label(egui::RichText::new(lang.tr("Category:")).strong());
                 const CATEGORIES: [&str; 11] = [
@@ -121,9 +122,19 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     "Scientific",
                     "Text",
                 ];
-                let codes = CATEGORIES.map(|name| gridcraft_engine::cmd::format::format_code_for(name).to_string());
+                let codes = CATEGORIES.map(|name| {
+                    if name == "Accounting" {
+                        gridcraft_engine::cmd::format::preferred_accounting_format(&app.session.prefs)
+                    } else {
+                        gridcraft_engine::cmd::format::format_code_for(name).to_string()
+                    }
+                });
+                // Any accounting-style code counts as Accounting, as in the ribbon's Number Format
+                // box, so a cell formatted before the default currency changed stays highlighted.
+                let is_accounting = gridcraft_engine::display::number_format(&code).kind() == gridcraft_engine::numfmt::FormatKind::Accounting;
                 // The selected category is the list's Tab stop (the first one when none matches).
-                let selected = codes.iter().position(|c| *c == code);
+                let selected =
+                    codes.iter().position(|c| *c == code).or_else(|| CATEGORIES.iter().position(|n| *n == "Accounting").filter(|_| is_accounting));
                 let stop = selected.unwrap_or(0);
                 let mut items = Vec::new();
                 for (i, name) in CATEGORIES.iter().enumerate() {
@@ -132,6 +143,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                         && let Some(c) = codes.get(i)
                     {
                         code = c.clone();
+                        number_format_edited = true;
                     }
                     items.push(r);
                 }
@@ -140,6 +152,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     && let (Some(c), Some(r)) = (codes.get(next), items.get(next))
                 {
                     code = c.clone();
+                    number_format_edited = true;
                     r.request_focus();
                 }
                 cols[1].label(egui::RichText::new(lang.tr("Sample")).strong());
@@ -147,7 +160,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 cols[1].label(egui::RichText::new(preview).font(theme::ui_font(15.0)));
                 cols[1].add_space(8.0);
                 let label = cols[1].label(lang.tr("Type (custom format code):"));
-                cols[1].text_edit_singleline(&mut code).labelled_by(label.id);
+                number_format_edited |= cols[1].text_edit_singleline(&mut code).labelled_by(label.id).changed();
                 // 0, #,##0 and 0% are the quick formats above.
                 for c in [
                     "0.00",
@@ -166,14 +179,18 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 ] {
                     if cols[1].small_button(c).clicked() {
                         code = c.to_string();
+                        number_format_edited = true;
                     }
                 }
             });
             if let Some(c) = quick {
                 code = c.to_string();
+                number_format_edited = true;
                 *confirm = true;
             }
-            st.num_fmt = gridcraft_engine::model::NumFmt::new(&code);
+            if number_format_edited {
+                st.num_fmt = gridcraft_engine::model::NumFmt::new(&code);
+            }
         }
         "Alignment" => {
             use gridcraft_engine::model::{HAlign, ReadingOrder, VAlign};
@@ -330,7 +347,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
         }
         _ => {}
     }
-    if let Ok(v) = serde_json::to_value(&st) {
+    if let Ok(v) = gridcraft_engine::cmd::format::format_cells_style_json(&st) {
         d.values.insert("style".into(), v);
     }
     let mut open = true;
@@ -358,10 +375,20 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
         }
     }
     if *confirm && let Some(style) = d.values.get("style").cloned() {
-        app.run_or_alert("home.formatCells", json!({"style": style}));
+        app.run_or_alert("home.formatCells", json!({"style": dialog_style_patch(style)}));
     }
     if !open {
         app.dialog = None;
         *confirm = true; // closes
     }
+}
+
+fn dialog_style_patch(mut style: serde_json::Value) -> serde_json::Value {
+    // These effects have no controls in this dialog. Keep each selected cell's values.
+    if let Some(font) = style.get_mut("font").and_then(serde_json::Value::as_object_mut) {
+        for effect in ["shadow", "condense", "extend"] {
+            font.remove(effect);
+        }
+    }
+    style
 }

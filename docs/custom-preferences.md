@@ -1,6 +1,6 @@
 # Custom preferences (jaredrooprai/gridcraft)
 
-_Last updated: 2026-12-13._
+_Last updated: 2026-12-20._
 
 This fork of GridCraft (`main` on `jaredrooprai/gridcraft`; upstream is `storytold/gridcraft`)
 carries behaviour changes that its owner wants kept. Some deliberately differ from Excel. This
@@ -390,7 +390,7 @@ Tests: `inserting_lines_past_cells_that_only_have_formatting_is_allowed` and
 
 ## Merging upstream
 
-Last merged: upstream main at `607466fa` on 2026-12-13 (one conflict: section 18's dark sheet
+Last merged: upstream main at `894b418b` on 2026-12-20. Before that, `607466fa` on 2026-12-13 (one conflict: section 18's dark sheet
 against upstream's new `page_break` token in `theme.rs`; the fork gives it a lighter grey on the
 dark sheet). Before that, `9a1e05f4` (v0.20.0 plus nightlies, shapes, Quick Analysis, the
 craft-libs xlsx/ods/mcp cutovers), on 2026-11-30. Before that, `00e8f4fa` on 2026-11-18, and
@@ -448,6 +448,18 @@ craft-libs xlsx/ods/mcp cutovers), on 2026-11-30. Before that, `00e8f4fa` on 202
   (upstream's `the_editor_measures_the_text_at_the_fields_wrap_width` dropped, section 5;
   `arabic_editing.rs` keeps the fork's wider column and takes upstream's harness builder).
   Upstream test `increase_decimal_widens_a_column_nobody_sized` sets `General` (section 6).
+- **2026-12-20 conflicts:** `Prefs` (upstream's `region` sits beside `default_number_format`;
+  `new_workbook` sets the Normal style's format, then the region), `input_to_cell` keeps
+  `unformatted()` for automatic formats (section 6), `edit.formatPainter` keeps its Ctrl+Shift+C
+  shortcut with upstream's `exact` doc, `format_painter_apply` takes upstream's `exact` flag (an arrow
+  move passes `false`, as a click does; section 12), `EditState::is_formula` keeps any leading sign
+  (section 3; upstream's `lone_plus_or_minus_starts_point_mode` expects `-5` to edit as a formula
+  here), upstream's `ok_cancel_with_button_priority` (Find and Replace) is the fork's row, which
+  already gives a focused Cancel the Enter key, and the Format Cells Number tab keeps the quick
+  formats and keyboard list (section 15) with upstream's preferred Accounting code and
+  `number_format_edited` (the format changes only when the user edited it). In `grid/quadrant.rs`
+  merged areas blank to `grid_bg` and borders use `sheet_ink` with upstream's
+  `paint_worksheet_edge` (section 18).
 - **Tooltips:** since 0.11 ribbon tooltips get their shortcut from `TOOLTIP_SHORTCUTS` in
   `widgets.rs`, so "Save (⌘S)"-style keys are gone from the i18n catalogs. `ja.rs` counts
   `pt.rs`'s keys: a stray key there fails `covers_every_key_the_portuguese_catalog_translates`.

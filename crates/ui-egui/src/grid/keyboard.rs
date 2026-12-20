@@ -280,7 +280,7 @@ fn move_selection(app: &mut SheetApp, dr: i64, dc: i64, shift: bool, cmd: bool) 
     app.grid.reveal_from = from;
     // Moving to a cell puts a picked-up format down there, like clicking it (this fork).
     if !shift {
-        format_painter_apply(app);
+        format_painter_apply(app, false);
     }
 }
 

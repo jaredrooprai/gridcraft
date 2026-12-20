@@ -651,6 +651,23 @@ mod tests {
     }
 
     #[test]
+    fn lone_plus_or_minus_starts_point_mode() {
+        // #5598: Excel inserts a reference when an arrow key follows a lone + or -.
+        for (lead, want) in [("+", "+A1"), ("-", "-A1")] {
+            let mut e = EditState::new(1, 0, CellRef::new(1, 0), lead.into(), true, false);
+            assert!(e.is_formula());
+            assert!(e.can_point());
+            e.insert_ref("A1");
+            assert_eq!(e.text, want);
+        }
+        // This fork: any leading sign edits as a formula (so `-5-` points), but a number just
+        // typed after it doesn't take a reference.
+        let e = EditState::new(1, 0, CellRef::new(1, 0), "-5".into(), true, false);
+        assert!(e.is_formula());
+        assert!(!e.can_point());
+    }
+
+    #[test]
     fn autosum_points_and_selects_its_proposed_range() {
         // #1834: Excel leaves AutoSum's range ready to be replaced by pointing or typing.
         let mut e = EditState::new(1, 0, CellRef::new(3, 0), "=SUM(A1:A3)".into(), true, false);
