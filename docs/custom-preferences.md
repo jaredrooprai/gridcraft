@@ -1,6 +1,6 @@
 # Custom preferences (jaredrooprai/gridcraft)
 
-_Last updated: 2026-12-20._
+_Last updated: 2026-12-26._
 
 This fork of GridCraft (`main` on `jaredrooprai/gridcraft`; upstream is `storytold/gridcraft`)
 carries behaviour changes that its owner wants kept. Some deliberately differ from Excel. This
@@ -390,7 +390,7 @@ Tests: `inserting_lines_past_cells_that_only_have_formatting_is_allowed` and
 
 ## Merging upstream
 
-Last merged: upstream main at `894b418b` on 2026-12-20. Before that, `607466fa` on 2026-12-13 (one conflict: section 18's dark sheet
+Last merged: upstream main at `d9eafe11` on 2026-12-26. Before that, `894b418b` on 2026-12-20. Before that, `607466fa` on 2026-12-13 (one conflict: section 18's dark sheet
 against upstream's new `page_break` token in `theme.rs`; the fork gives it a lighter grey on the
 dark sheet). Before that, `9a1e05f4` (v0.20.0 plus nightlies, shapes, Quick Analysis, the
 craft-libs xlsx/ods/mcp cutovers), on 2026-11-30. Before that, `00e8f4fa` on 2026-11-18, and
@@ -460,6 +460,10 @@ craft-libs xlsx/ods/mcp cutovers), on 2026-11-30. Before that, `00e8f4fa` on 202
   `number_format_edited` (the format changes only when the user edited it). In `grid/quadrant.rs`
   merged areas blank to `grid_bg` and borders use `sheet_ink` with upstream's
   `paint_worksheet_edge` (section 18).
+- **2026-12-26 conflicts:** `Prefs` again: upstream renamed the saved `region` key to
+  `numberRegion` with an `auto` default; the fork keeps `default_number_format` beside it. The
+  new solver and Goal Seek "precision as displayed" tests round to the displayed format, so their
+  `s()` helpers (`cmd/solver/tests.rs`, `cmd/whatif/tests.rs`) set General before `new_workbook`.
 - **Tooltips:** since 0.11 ribbon tooltips get their shortcut from `TOOLTIP_SHORTCUTS` in
   `widgets.rs`, so "Save (⌘S)"-style keys are gone from the i18n catalogs. `ja.rs` counts
   `pt.rs`'s keys: a stray key there fails `covers_every_key_the_portuguese_catalog_translates`.
